@@ -1,0 +1,8 @@
+concurrency:
+  runs:
+    # Allow only ONE dvc_pipeline_job run at a time (schedule/sensor/manual).
+    # Extra runs queue instead of running in parallel.
+    tag_concurrency_limits:
+      - key: "dagster/concurrency_key"
+        value: "dvc_pipeline"
+        limit: 1

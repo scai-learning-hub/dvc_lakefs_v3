@@ -10,3 +10,11 @@ __pycache__/
 .venv/
 
 .tmp_dagster_home*/
+
+# Dagster runtime state (DAGSTER_HOME artifacts)
+history/
+logs/
+schedules/
+.telemetry/
+storage/
+compute_logs/

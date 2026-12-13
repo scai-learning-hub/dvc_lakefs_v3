@@ -269,11 +269,14 @@ dvc_pipeline_job = define_asset_job(
         pipeline_params, git_version_push, lakefs_sync, mlflow_log_run,
     ],
     description="Full pipeline: repro -> push -> commit -> tag -> lakeFS sync -> MLflow",
+    tags={
+        "dagster/concurrency_key": "dvc_pipeline",
+    },
 )
 
 ten_minute_schedule = ScheduleDefinition(
     job=dvc_pipeline_job,
-    cron_schedule="*/2 * * * *",
+    cron_schedule="*/10 * * * *",
     name="every_10_minutes",
     execution_timezone="Asia/Kolkata",
 )
