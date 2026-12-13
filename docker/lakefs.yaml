@@ -1,0 +1,21 @@
+database:
+  type: postgres
+  postgres:
+    connection_string: "postgres://lakefs:lakefs@lakefs-postgres:5432/lakefs?sslmode=disable"
+
+auth:
+  encrypt:
+    secret_key: "supersecretlakefsencryptionkey1234567890123456"
+
+blockstore:
+  type: s3
+  s3:
+    endpoint: http://minio:9000
+    force_path_style: true
+    credentials:
+      access_key_id: minioadmin
+      secret_access_key: minioadmin
+    region: us-east-1
+
+stats:
+  enabled: false

@@ -1,0 +1,10 @@
+/data/
+/reports/feature_importance.csv
+.env
+.dvc/tmp/
+.dvc/cache/
+.dvc/config.local
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/

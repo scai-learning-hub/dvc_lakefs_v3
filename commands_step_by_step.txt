@@ -1,0 +1,227 @@
+# ============================================================
+# MLOps Lab V2 — Step-by-Step Commands
+# From scratch. Copy-paste ready.
+# ============================================================
+
+# ============================================================
+# STEP 1: CLONE AND INSTALL (Terminal 1)
+# ============================================================
+
+git clone -b level-2 https://github.com/scaiclasses/dvc-lakefs-dagster-lab.git
+cd dvc-lakefs-dagster-lab
+
+pip install -r requirements.txt
+
+copy .env.example .env
+
+# ============================================================
+# STEP 2: START DOCKER (Terminal 1 — keep running)
+# ============================================================
+
+docker compose -f docker/compose.full.yml --env-file .env up -d
+
+# Wait for all services to be healthy
+docker compose -f docker/compose.full.yml ps
+
+# Services:
+#   MinIO:    http://localhost:9001  (login: minioadmin / minioadmin)
+#   lakeFS:   http://localhost:8000
+#   MLflow:   http://localhost:5000
+
+# ============================================================
+# STEP 3: CREATE lakeFS ADMIN (Browser)
+# ============================================================
+
+# 1. Open http://localhost:8000/setup
+# 2. Create admin user (username + password)
+# 3. lakeFS gives you:
+#      Access Key ID:     <your-key>
+#      Secret Access Key:  <your-secret>
+# 4. Copy these
+
+# ============================================================
+# STEP 4: PUT KEYS IN .env
+# ============================================================
+
+notepad .env
+
+# Set these lines:
+#   LAKEFS_ACCESS_KEY_ID=<your-key>
+#   LAKEFS_SECRET_ACCESS_KEY=<your-secret>
+#   LAKECTL_CREDENTIALS_ACCESS_KEY_ID=<your-key>
+#   LAKECTL_CREDENTIALS_SECRET_ACCESS_KEY=<your-secret>
+
+# ============================================================
+# STEP 5: CONFIGURE DVC STORAGE (Terminal 1)
+# ============================================================
+
+python scripts/configure_storage.py --backend minio
+
+# ============================================================
+# STEP 6: INITIALIZE lakeFS PROJECT (Terminal 1)
+# ============================================================
+
+python scripts/init_project.py --project proj-2
+
+# ============================================================
+# STEP 7: INITIAL GIT COMMIT (Terminal 1)
+# ============================================================
+
+git add -A
+git reset .env
+git commit -m "initial setup"
+
+# ============================================================
+# STEP 8: RUN DVC PIPELINE MANUALLY (Terminal 1)
+# ============================================================
+
+# Run the 3-stage pipeline: generate -> process -> evaluate
+dvc repro
+
+# Check pipeline status
+dvc status
+
+# View metrics
+dvc metrics show
+
+# Push data to MinIO
+dvc push -r minio
+
+# Check what DVC is tracking
+dvc status -c -r minio
+
+# ============================================================
+# STEP 9: TRAIN — CREATE VERSIONS (Terminal 1)
+# ============================================================
+
+# train.py does: dvc repro + dvc push + git commit + git tag + lakeFS sync
+
+# Train v1 (800 samples, default params)
+python train.py
+
+# Change params
+notepad params.yaml
+# Change n_samples: 800 to n_samples: 1000
+
+# Train v2 (1000 samples)
+python train.py
+
+# Change params again
+notepad params.yaml
+# Change n_samples: 1000 to n_samples: 500
+
+# Train v3 (500 samples)
+python train.py
+
+# ============================================================
+# STEP 10: DVC COMMANDS — INSPECT VERSIONS
+# ============================================================
+
+# See all Git tags (versions)
+git tag
+
+# See Git log with tags
+git log --oneline --decorate
+
+# Show metrics at a specific version
+dvc metrics show -v v1
+dvc metrics show -v v2
+dvc metrics show -v v3
+
+# Diff data between versions
+dvc diff v1 v2
+dvc diff v2 v3
+
+# Pull data from MinIO (if needed)
+dvc pull -r minio
+
+# Push data to MinIO
+dvc push -r minio
+
+# List DVC remotes
+dvc remote list
+
+# ============================================================
+# STEP 11: ROLLBACK (Terminal 1)
+# ============================================================
+
+# List versions
+python train.py --list
+
+# Rollback to v2 (deletes v3, restores v2 state)
+python train.py --rollback v2
+
+# Verify you're at v2
+git log --oneline --decorate -3
+dvc status
+
+# Train again from v2 state (creates v3)
+notepad params.yaml
+# Change n_samples to 300
+python train.py
+
+# ============================================================
+# STEP 12: BROWSE IN lakeFS (Browser)
+# ============================================================
+
+# 1. Open http://localhost:8000
+# 2. Login with your access key + secret
+# 3. Click proj-2
+# 4. Click Tags tab -> see v1, v2, v3
+# 5. Click v1 -> data/raw/dataset.csv -> see CSV preview
+# 6. DuckDB query box appears -> run SQL on the CSV
+# 7. Click Compare tab -> diff v1 vs v3
+# 8. Download any file from any version
+
+# ============================================================
+# STEP 13: START DAGSTER (Terminal 2 — keep running)
+# ============================================================
+
+dagster dev -f orchestration/pipeline.py -p 3000
+
+# Open http://localhost:3000
+
+# ============================================================
+# STEP 14: DAGSTER UI — WHAT TO DO (Browser)
+# ============================================================
+
+# 1. Open http://localhost:3000
+# 2. Overview -> find dvc_pipeline_job
+# 3. Click Launch Run -> watch assets execute:
+#      dvc_pipeline_run (dvc repro)
+#      dvc_push_data (dvc push)
+#      pipeline_metrics (read accuracy)
+#      git_version_push (git commit + tag)
+#      lakefs_sync (import to lakeFS + tag)
+#      mlflow_log_run (log to MLflow)
+# 4. Automation tab:
+#      Schedule: every_10_minutes (cron */2, Asia/Kolkata)
+#      Sensor: params_change_sensor (watches params.yaml)
+# 5. Edit params.yaml -> sensor auto-triggers run in 30 seconds
+
+# ============================================================
+# STEP 15: VIEW ALL UIs (Browser — 4 tabs)
+# ============================================================
+
+# lakeFS:   http://localhost:8000  -> dataset versions, tags, CSV preview
+# MLflow:   http://localhost:5000  -> experiment runs, metrics, artifacts
+# Dagster:  http://localhost:3000  -> pipeline runs, schedules, sensors
+# MinIO:    http://localhost:9001  -> physical DVC hash objects
+
+# ============================================================
+# STEP 16: PUSH TO GITHUB (Terminal 1 — optional)
+# ============================================================
+
+# Create a repo on GitHub first, then:
+git remote add origin https://github.com/<your-username>/<your-repo>.git
+git push -u origin main
+git push origin --tags
+
+# ============================================================
+# STEP 17: SHUTDOWN
+# ============================================================
+
+# Terminal 2: Ctrl+C (stop Dagster)
+# Terminal 1:
+docker compose -f docker/compose.full.yml down
+# Do NOT use "down -v" — it destroys data

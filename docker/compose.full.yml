@@ -1,0 +1,123 @@
+# Docker Compose — Full MLOps stack: MinIO + lakeFS + MLflow
+# Start:  docker compose -f docker/compose.full.yml --env-file .env up -d
+# Stop:   docker compose -f docker/compose.full.yml down
+
+services:
+  minio:
+    image: elestio/minio:latest
+    container_name: mlops-minio
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_UI_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+  lakefs-postgres:
+    image: postgres:16-alpine
+    container_name: mlops-lakefs-db
+    environment:
+      POSTGRES_USER: lakefs
+      POSTGRES_PASSWORD: lakefs
+      POSTGRES_DB: lakefs
+    volumes:
+      - lakefs-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakefs"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+  lakefs:
+    image: treeverse/lakefs:latest
+    container_name: mlops-lakefs
+    ports:
+      - "${LAKEFS_PORT:-8000}:8000"
+    volumes:
+      - ./lakefs.yaml:/home/lakefs/.lakefs.yaml:ro
+      - lakefs-data:/data
+    command: ["run", "-c", "/home/lakefs/.lakefs.yaml"]
+    depends_on:
+      lakefs-postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+  mlflow-postgres:
+    image: postgres:16-alpine
+    container_name: mlops-mlflow-db
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflow
+      POSTGRES_DB: mlflow
+    volumes:
+      - mlflow-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+  mlflow:
+    image: python:3.12-slim
+    container_name: mlops-mlflow
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    environment:
+      AWS_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      AWS_DEFAULT_REGION: ${MINIO_REGION:-us-east-1}
+      AWS_S3_ADDRESSING_STYLE: path
+    depends_on:
+      mlflow-postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: >
+      bash -c "pip install --no-cache-dir mlflow==3.15.2 boto3 &&
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql://mlflow:mlflow@mlflow-postgres:5432/mlflow
+      --default-artifact-root s3://mlops-storage/mlflow/"
+    volumes:
+      - mlflow-data:/data
+    networks:
+      - mlops-net
+
+volumes:
+  minio-data:
+    name: mlops-minio-data
+  lakefs-pg-data:
+    name: mlops-lakefs-pg-data
+  lakefs-data:
+    name: mlops-lakefs-data
+  mlflow-pg-data:
+    name: mlops-mlflow-pg-data
+  mlflow-data:
+    name: mlops-mlflow-data
+
+networks:
+  mlops-net:
+    name: mlops-net
+    driver: bridge

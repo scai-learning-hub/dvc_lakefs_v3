@@ -1,0 +1,27 @@
+# Storage configuration — Mode B: MinIO (recommended Windows lab default)
+# DVC and lakeFS share the SAME S3-compatible MinIO service.
+# DVC objects live under the dvc/<project> prefix.
+# lakeFS repository data lives under the lakefs/<project> prefix.
+
+storage_backend: minio
+dvc_remote: minio
+
+minio:
+  endpoint: "http://localhost:9000"
+  # Internal Docker-network endpoint for containers (host.minio.internal
+  # resolves to the MinIO container on the same Docker network).
+  endpoint_internal: "http://minio:9000"
+  access_key: "minioadmin"
+  secret_key: "minioadmin"
+  bucket: "mlops-storage"
+  region: "us-east-1"
+  # DVC stores content-addressed objects here
+  dvc_prefix: "dvc/"
+  # lakeFS stores repository data here
+  lakefs_prefix: "lakefs/"
+  path_style: true
+
+# Keep the DagsHub remote as a historical migration reference.
+dagshub:
+  url: "https://dagshub.com/dwivediavivek/august_demo_dagster.dvc"
+  user: "dwivediavivek"

@@ -1,0 +1,21 @@
+# Storage configuration — Mode C: AWS S3
+# Switch from MinIO to real S3 by changing STORAGE_BACKEND=s3 and
+# supplying AWS credentials via the standard provider chain
+# (env vars, ~/.aws/credentials, or IAM role).
+
+storage_backend: s3
+dvc_remote: s3
+
+s3:
+  region: "us-east-1"
+  bucket: "mlops-storage"
+  # Optional prefixes to isolate projects
+  dvc_prefix: "dvc/"
+  lakefs_prefix: "lakefs/"
+  # Use standard AWS credential provider chain — do not hardcode keys here.
+  # Set AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY in .env or environment.
+  path_style: false
+
+dagshub:
+  url: "https://dagshub.com/dwivediavivek/august_demo_dagster.dvc"
+  user: "dwivediavivek"

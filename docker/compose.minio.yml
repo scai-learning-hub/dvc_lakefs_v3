@@ -1,0 +1,34 @@
+# Docker Compose — MinIO S3-compatible storage service
+# Used by both DVC (artifact storage) and lakeFS (data repository backend).
+# Start:  docker compose -f docker/compose.minio.yml up -d
+# Stop:   docker compose -f docker/compose.minio.yml down
+
+services:
+  minio:
+    image: elestio/minio:latest
+    container_name: mlops-minio
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_UI_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+volumes:
+  minio-data:
+    name: mlops-minio-data
+
+networks:
+  mlops-net:
+    name: mlops-net
+    driver: bridge

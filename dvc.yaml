@@ -1,0 +1,39 @@
+stages:
+  generate:
+    cmd: python src/generate_data.py
+    deps:
+      - src/generate_data.py
+    params:
+      - data.n_samples
+      - data.n_features
+      - data.random_state
+    outs:
+      - data/raw/dataset.csv
+
+  process:
+    cmd: python src/process_data.py
+    deps:
+      - src/process_data.py
+      - data/raw/dataset.csv
+    params:
+      - data.test_size
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - data/processed/train.csv
+      - data/processed/test.csv
+    params:
+      - model
+    metrics:
+      - reports/metrics.json:
+          cache: false
+      - reports/data_metrics.json:
+          cache: false
+    plots:
+      - reports/feature_importance.csv:
+          cache: false

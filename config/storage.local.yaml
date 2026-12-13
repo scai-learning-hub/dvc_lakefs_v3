@@ -1,0 +1,22 @@
+# Storage configuration — Mode A: Native local filesystem
+# NOTE: Full DVC-to-lakeFS zero-copy import on a local filesystem remote
+# is supported on Linux/macOS (and WSL2). On native Windows it may not
+# work because both DVC and lakeFS must access the same shared path.
+# For complete local integration on Windows, use WSL2 or switch to MinIO.
+
+storage_backend: local
+dvc_remote: local
+
+local:
+  # Absolute or repo-relative path OUTSIDE the working tree.
+  root: "../mlops-storage"
+  dvc_subdir: "dvc"
+  lakefs_subdir: "lakefs"
+  # lakeFS storage namespace when using local adapter (lakeFS-side)
+  lakefs_storage_namespace: "local://mlops-storage/lakefs"
+
+# Keep the DagsHub remote as a historical migration reference.
+dagshub:
+  url: "https://dagshub.com/dwivediavivek/august_demo_dagster.dvc"
+  user: "dwivediavivek"
+  # Do NOT put real tokens here. Use .env for credentials.

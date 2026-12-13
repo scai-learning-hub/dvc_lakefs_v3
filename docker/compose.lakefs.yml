@@ -1,0 +1,79 @@
+# Docker Compose — lakeFS Community + PostgreSQL metadata store
+# Requires MinIO to be running (docker/compose.minio.yml).
+# Start:  docker compose -f docker/compose.lakefs.yml up -d
+# Stop:   docker compose -f docker/compose.lakefs.yml down
+
+services:
+  lakefs-postgres:
+    image: postgres:16-alpine
+    container_name: mlops-lakefs-db
+    environment:
+      POSTGRES_USER: lakefs
+      POSTGRES_PASSWORD: lakefs
+      POSTGRES_DB: lakefs
+    volumes:
+      - lakefs-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakefs"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+  lakefs:
+    image: treeverse/lakefs:latest
+    container_name: mlops-lakefs
+    ports:
+      - "${LAKEFS_PORT:-8000}:8000"
+    volumes:
+      - ./lakefs.yaml:/home/lakefs/.lakefs.yaml:ro
+      - lakefs-data:/data
+    command: ["run", "-c", "/home/lakefs/.lakefs.yaml"]
+    depends_on:
+      lakefs-postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+  # Referenced here so `docker compose -f compose.lakefs.yml` can
+  # also start MinIO if it is not already running.
+  minio:
+    image: elestio/minio:latest
+    container_name: mlops-minio
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_UI_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mlops-net
+
+volumes:
+  lakefs-pg-data:
+    name: mlops-lakefs-pg-data
+  lakefs-data:
+    name: mlops-lakefs-data
+  minio-data:
+    name: mlops-minio-data
+
+networks:
+  mlops-net:
+    name: mlops-net
+    driver: bridge
