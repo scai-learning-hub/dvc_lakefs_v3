@@ -10,20 +10,20 @@ stages:
     params:
       params.yaml:
         data.n_features: 10
-        data.n_samples: 800
+        data.n_samples: 1200
         data.random_state: 42
     outs:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: acfd931ee9c986f7168ad8b1f59a0075
-      size: 156717
+      md5: 6fef19e8afbce8fd294a7ba342d6ee6b
+      size: 235015
   process:
     cmd: python src/process_data.py
     deps:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: acfd931ee9c986f7168ad8b1f59a0075
-      size: 156717
+      md5: 6fef19e8afbce8fd294a7ba342d6ee6b
+      size: 235015
     - path: src/process_data.py
       hash: md5
       md5: 76859ba6ae3ce63892e676e6f5c3fe15
@@ -34,23 +34,23 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: 5d50968eb6060cca45a4fcfb5dfb4f11
-      size: 30792
+      md5: 79a7ffba37c6de6e7c3dbe0de921695d
+      size: 46105
     - path: data/processed/train.csv
       hash: md5
-      md5: 4e2f68560ce0dd1b281148ceb780cd29
-      size: 122810
+      md5: de047919444b4b4141cd204b3e6ad013
+      size: 184169
   evaluate:
     cmd: python src/evaluate.py
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: 5d50968eb6060cca45a4fcfb5dfb4f11
-      size: 30792
+      md5: 79a7ffba37c6de6e7c3dbe0de921695d
+      size: 46105
     - path: data/processed/train.csv
       hash: md5
-      md5: 4e2f68560ce0dd1b281148ceb780cd29
-      size: 122810
+      md5: de047919444b4b4141cd204b3e6ad013
+      size: 184169
     - path: src/evaluate.py
       hash: md5
       md5: 04f69f1c27b43d0f4b431b909a27d066
@@ -65,13 +65,13 @@ stages:
     outs:
     - path: reports/data_metrics.json
       hash: md5
-      md5: 739cdf214746577b57c389ab9198171b
-      size: 169
+      md5: 96695b2088e3574221b2d8b92daeacc1
+      size: 170
     - path: reports/feature_importance.csv
       hash: md5
-      md5: 0feb1cb9253b94f7b96d5e17846cd8fb
-      size: 330
+      md5: d8b8bffb0f38adf7634a95eba02c1f93
+      size: 333
     - path: reports/metrics.json
       hash: md5
-      md5: ba7acdee7f7a42df7fab42c199d953c4
+      md5: 0c9dcd8b46b2a9114ba91e8316a47691
       size: 89
