@@ -10,20 +10,20 @@ stages:
     params:
       params.yaml:
         data.n_features: 10
-        data.n_samples: 300
+        data.n_samples: 800
         data.random_state: 42
     outs:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: ac9a163790ad1f3ac3d1889802e2a923
-      size: 58817
+      md5: acfd931ee9c986f7168ad8b1f59a0075
+      size: 156717
   process:
     cmd: python src/process_data.py
     deps:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: ac9a163790ad1f3ac3d1889802e2a923
-      size: 58817
+      md5: acfd931ee9c986f7168ad8b1f59a0075
+      size: 156717
     - path: src/process_data.py
       hash: md5
       md5: 76859ba6ae3ce63892e676e6f5c3fe15
@@ -34,23 +34,23 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: 0506f0a10c2a2ee9c6a9ae1b13f52201
-      size: 11599
+      md5: 5d50968eb6060cca45a4fcfb5dfb4f11
+      size: 30792
     - path: data/processed/train.csv
       hash: md5
-      md5: aed16143266eb51dea7db54ea78d4e88
-      size: 46152
+      md5: 4e2f68560ce0dd1b281148ceb780cd29
+      size: 122810
   evaluate:
     cmd: python src/evaluate.py
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: 0506f0a10c2a2ee9c6a9ae1b13f52201
-      size: 11599
+      md5: 5d50968eb6060cca45a4fcfb5dfb4f11
+      size: 30792
     - path: data/processed/train.csv
       hash: md5
-      md5: aed16143266eb51dea7db54ea78d4e88
-      size: 46152
+      md5: 4e2f68560ce0dd1b281148ceb780cd29
+      size: 122810
     - path: src/evaluate.py
       hash: md5
       md5: 04f69f1c27b43d0f4b431b909a27d066
@@ -65,13 +65,13 @@ stages:
     outs:
     - path: reports/data_metrics.json
       hash: md5
-      md5: ada31446ebe553c1419adf0e9725ee70
+      md5: 739cdf214746577b57c389ab9198171b
       size: 169
     - path: reports/feature_importance.csv
       hash: md5
-      md5: 2c31b0d0b6715dfe45521543060ef437
-      size: 328
+      md5: 0feb1cb9253b94f7b96d5e17846cd8fb
+      size: 330
     - path: reports/metrics.json
       hash: md5
-      md5: bd2b90fa6cde2b42d035ef501d9ada5a
-      size: 100
+      md5: ba7acdee7f7a42df7fab42c199d953c4
+      size: 89

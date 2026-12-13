@@ -1,5 +1,5 @@
 data:
-  n_samples: 300
+  n_samples: 800
   n_features: 10
   random_state: 42
   test_size: 0.2
