@@ -236,7 +236,7 @@ def configure_dvc_remote(
         if cfg.region:
             run_dvc(["remote", "modify", remote_name, "region", cfg.region], check=False)
         if cfg.path_style:
-            run_dvc(["remote", "modify", remote_name, "sse", "off"], check=False)
+            # Note: do NOT set sse=off — it causes encryption errors with MinIO
             # Force path-style addressing for MinIO
             os.environ.setdefault("AWS_S3_ADDRESSING_STYLE", "path")
     elif cfg.backend == "local":
